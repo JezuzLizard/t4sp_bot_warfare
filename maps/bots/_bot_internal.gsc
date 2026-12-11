@@ -119,6 +119,43 @@ connected()
 {
 	self endon( "disconnect" );
 	
+	self.bot_pers = spawnstruct();
+	self.bot_pers.skill = spawnstruct();
+	self.bot_pers.behavior = spawnstruct();
+	
+	self.bot_pers.skill.base = self.pers[ "bots" ][ "skill" ][ "base" ];
+	self.bot_pers.skill.aim_time = self.pers[ "bots" ][ "skill" ][ "aim_time" ];
+	self.bot_pers.skill.init_react_time = self.pers[ "bots" ][ "skill" ][ "init_react_time" ];
+	self.bot_pers.skill.reaction_time = self.pers[ "bots" ][ "skill" ][ "reaction_time" ];
+	self.bot_pers.skill.no_trace_ads_time = self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ];
+	self.bot_pers.skill.no_trace_look_time = self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ];
+	self.bot_pers.skill.remember_time = self.pers[ "bots" ][ "skill" ][ "remember_time" ];
+	self.bot_pers.skill.fov = self.pers[ "bots" ][ "skill" ][ "fov" ];
+	self.bot_pers.skill.dist_max = self.pers[ "bots" ][ "skill" ][ "dist_max" ];
+	self.bot_pers.skill.dist_start = self.pers[ "bots" ][ "skill" ][ "dist_start" ];
+	self.bot_pers.skill.spawn_time = self.pers[ "bots" ][ "skill" ][ "spawn_time" ];
+	self.bot_pers.skill.help_dist = self.pers[ "bots" ][ "skill" ][ "help_dist" ];
+	self.bot_pers.skill.semi_time = self.pers[ "bots" ][ "skill" ][ "semi_time" ];
+	self.bot_pers.skill.shoot_after_time = self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ];
+	self.bot_pers.skill.aim_offset_time = self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ];
+	self.bot_pers.skill.aim_offset_amount = self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ];
+	self.bot_pers.skill.bone_update_interval = self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ];
+	self.bot_pers.skill.bones = self.pers[ "bots" ][ "skill" ][ "bones" ];
+	self.bot_pers.skill.ads_fov_multi = self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ];
+	self.bot_pers.skill.ads_aimspeed_multi = self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ];
+	self.bot_pers.behavior.strafe = self.pers[ "bots" ][ "behavior" ][ "strafe" ];
+	self.bot_pers.behavior.nade = self.pers[ "bots" ][ "behavior" ][ "nade" ];
+	self.bot_pers.behavior.sprint = self.pers[ "bots" ][ "behavior" ][ "sprint" ];
+	self.bot_pers.behavior.camp = self.pers[ "bots" ][ "behavior" ][ "camp" ];
+	self.bot_pers.behavior.follow = self.pers[ "bots" ][ "behavior" ][ "follow" ];
+	self.bot_pers.behavior.crouch = self.pers[ "bots" ][ "behavior" ][ "crouch" ];
+	self.bot_pers.behavior.switch_weapon = self.pers[ "bots" ][ "behavior" ][ "switch" ];
+	self.bot_pers.behavior.jump = self.pers[ "bots" ][ "behavior" ][ "jump" ];
+	self.bot_pers.behavior.quickscope = self.pers[ "bots" ][ "behavior" ][ "quickscope" ];
+	self.bot_pers.behavior.initswitch = self.pers[ "bots" ][ "behavior" ][ "initswitch" ];
+	
+	self.pers[ "bots" ] = undefined;
+	
 	self.bot = spawnstruct();
 	self resetBotVars();
 	
@@ -300,7 +337,7 @@ spawned()
 	self endon( "disconnect" );
 	self endon( "zombified" );
 	
-	wait self.pers[ "bots" ][ "skill" ][ "spawn_time" ];
+	wait self.bot_pers.skill.spawn_time;
 	
 	self thread doBotMovement();
 	self thread walk();
@@ -405,7 +442,7 @@ watchToLook()
 			continue;
 		}
 		
-		if ( randomint( 100 ) > self.pers[ "bots" ][ "behavior" ][ "jump" ] )
+		if ( randomint( 100 ) > self.bot_pers.behavior.jump )
 		{
 			continue;
 		}
@@ -420,7 +457,7 @@ watchToLook()
 			continue;
 		}
 		
-		if ( self.bot.target.rand <= self.pers[ "bots" ][ "behavior" ][ "strafe" ] )
+		if ( self.bot.target.rand <= self.bot_pers.behavior.strafe )
 		{
 			if ( self getstance() != "stand" )
 			{
@@ -470,7 +507,7 @@ stance_loop()
 		toStance = "stand";
 	}
 	
-	if ( toStance == "stand" && randomint( 100 ) <= self.pers[ "bots" ][ "behavior" ][ "crouch" ] )
+	if ( toStance == "stand" && randomint( 100 ) <= self.bot_pers.behavior.crouch )
 	{
 		toStance = "crouch";
 	}
@@ -503,7 +540,7 @@ stance_loop()
 	
 	curweap = self getcurrentweapon();
 	time = gettime();
-	chance = self.pers[ "bots" ][ "behavior" ][ "sprint" ];
+	chance = self.bot_pers.behavior.sprint;
 	
 	if ( time - self.lastspawntime < 5000 )
 	{
@@ -927,27 +964,34 @@ checkTraceForBone( myEye, bone )
 		return false;
 	}
 	
+	if ( !sighttracepassed( myEye, boneLoc, false, undefined ) )
+	{
+		return false;
+	}
+	
 	trace = bullettrace( myEye, boneLoc, false, undefined );
 	
-	return ( sighttracepassed( myEye, boneLoc, false, undefined ) && ( trace[ "fraction" ] >= 1.0 || trace[ "surfacetype" ] == "glass" ) );
+	return ( trace[ "fraction" ] >= 1.0 || trace[ "surfacetype" ] == "glass" );
 }
 
 /*
 	The main target thread, will update the bot's main target. Will auto target enemy players and handle script targets.
 */
-target_loop()
+target_loop( obj_info )
 {
 	myEye = self geteye();
 	theTime = gettime();
+	deltaTime = theTime - obj_info.last_run_time;
+	obj_info.last_run_time = theTime;
 	myAngles = self getplayerangles();
-	myFov = self.pers[ "bots" ][ "skill" ][ "fov" ];
+	myFov = self.bot_pers.skill.fov;
 	bestTargets = [];
 	bestTime = 2147483647;
-	rememberTime = self.pers[ "bots" ][ "skill" ][ "remember_time" ];
-	initReactTime = self.pers[ "bots" ][ "skill" ][ "init_react_time" ];
+	rememberTime = self.bot_pers.skill.remember_time;
+	initReactTime = self.bot_pers.skill.init_react_time;
 	hasTarget = isdefined( self.bot.target );
 	adsAmount = self playerads();
-	adsFovFact = self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ];
+	adsFovFact = self.bot_pers.skill.ads_fov_multi;
 	
 	if ( hasTarget && !isdefined( self.bot.target.entity ) )
 	{
@@ -998,7 +1042,7 @@ target_loop()
 					self.bot.targets[ key ] = obj;
 				}
 				
-				self targetObjUpdateTraced( obj, daDist, ent, theTime, true );
+				self targetObjUpdateTraced( obj, daDist, ent, theTime, true, deltaTime );
 			}
 			else
 			{
@@ -1007,7 +1051,7 @@ target_loop()
 					continue;
 				}
 				
-				self targetObjUpdateNoTrace( obj );
+				self targetObjUpdateNoTrace( obj, deltaTime );
 				
 				if ( obj.no_trace_time > rememberTime )
 				{
@@ -1025,15 +1069,13 @@ target_loop()
 			daDist = distancesquared( self.origin, enemy.origin );
 			isObjDef = isdefined( obj );
 			
-			canTargetEnemy = ( ( enemy checkTraceForBone( myEye, "j_head" ) ||
-						enemy checkTraceForBone( myEye, "j_ankle_le" ) ||
-						enemy checkTraceForBone( myEye, "j_ankle_ri" ) )
-						
-					&& ( getConeDot( enemy.origin, self.origin, myAngles ) >= myFov ||
-						( isObjDef && obj.trace_time ) )
-						
-					&& ( !isdefined( enemy.magic_bullet_shield ) || !enemy.magic_bullet_shield ) );
-					
+			canTargetEnemy = ( ( !isdefined( enemy.magic_bullet_shield ) || !enemy.magic_bullet_shield )
+				&& ( getConeDot( enemy.origin, self.origin, myAngles ) >= myFov ||
+				( isObjDef && obj.trace_time ) )
+				&& ( enemy checkTraceForBone( myEye, "j_head" ) ||
+				enemy checkTraceForBone( myEye, "j_ankle_le" ) ||
+				enemy checkTraceForBone( myEye, "j_ankle_ri" ) ) );
+				
 			if ( isdefined( self.bot.target_this_frame ) && self.bot.target_this_frame == enemy )
 			{
 				self.bot.target_this_frame = undefined;
@@ -1050,7 +1092,7 @@ target_loop()
 					self.bot.targets[ key ] = obj;
 				}
 				
-				self targetObjUpdateTraced( obj, daDist, enemy, theTime, false );
+				self targetObjUpdateTraced( obj, daDist, enemy, theTime, false, deltaTime );
 			}
 			else
 			{
@@ -1059,7 +1101,7 @@ target_loop()
 					continue;
 				}
 				
-				self targetObjUpdateNoTrace( obj );
+				self targetObjUpdateNoTrace( obj, deltaTime );
 				
 				if ( obj.no_trace_time > rememberTime )
 				{
@@ -1144,11 +1186,36 @@ target()
 	self endon( "disconnect" );
 	self endon( "zombified" );
 	
+	obj = spawnstruct();
+	obj.last_run_time = gettime();
+	
 	for ( ;; )
 	{
-		wait 0.05;
+		wait level.bots_target_update_interval;
 		
-		self target_loop();
+		while ( level.bots_target_burst_count >= level.bots_target_burst_limit )
+		{
+			n = spawnstruct();
+			n.player = self;
+			n.next = undefined;
+			
+			if ( isdefined( level.bots_target_burst_queue.tail ) )
+			{
+				level.bots_target_burst_queue.tail.next = n;
+				level.bots_target_burst_queue.tail = n;
+			}
+			else
+			{
+				level.bots_target_burst_queue.head = n;
+				level.bots_target_burst_queue.tail = n;
+			}
+			
+			self waittill( "target_burst_limit" );
+		}
+		
+		level.bots_target_burst_count++;
+		
+		self target_loop( obj );
 	}
 }
 
@@ -1182,12 +1249,12 @@ updateBones()
 	
 	for ( ;; )
 	{
-		oldbones = self.pers[ "bots" ][ "skill" ][ "bones" ];
+		oldbones = self.bot_pers.skill.bones;
 		bones = strtok( oldbones, "," );
 		
-		while ( oldbones == self.pers[ "bots" ][ "skill" ][ "bones" ] )
+		while ( oldbones == self.bot_pers.skill.bones )
 		{
-			self waittill_notify_or_timeout( "new_enemy", self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] );
+			self waittill_notify_or_timeout( "new_enemy", self.bot_pers.skill.bone_update_interval );
 			
 			if ( !isdefined( self.bot.target ) || !isdefined( self.bot.target.entity ) )
 			{
@@ -1229,13 +1296,13 @@ updateAimOffset( obj )
 {
 	if ( !isdefined( obj.aim_offset_base ) )
 	{
-		diffAimAmount = self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ];
+		diffAimAmount = self.bot_pers.skill.aim_offset_amount;
 		
 		if ( diffAimAmount > 0 )
 		{
 			obj.aim_offset_base = ( randomfloatrange( 0 - diffAimAmount, diffAimAmount ),
-						randomfloatrange( 0 - diffAimAmount, diffAimAmount ),
-						randomfloatrange( 0 - diffAimAmount, diffAimAmount ) );
+				randomfloatrange( 0 - diffAimAmount, diffAimAmount ),
+				randomfloatrange( 0 - diffAimAmount, diffAimAmount ) );
 		}
 		else
 		{
@@ -1243,7 +1310,7 @@ updateAimOffset( obj )
 		}
 	}
 	
-	aimDiffTime = self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] * 1000;
+	aimDiffTime = self.bot_pers.skill.aim_offset_time * 1000;
 	objCreatedFor = obj.trace_time;
 	
 	if ( objCreatedFor >= aimDiffTime )
@@ -1261,13 +1328,13 @@ updateAimOffset( obj )
 /*
 	Updates the target object to be traced Has LOS
 */
-targetObjUpdateTraced( obj, daDist, ent, theTime, isScriptObj )
+targetObjUpdateTraced( obj, daDist, ent, theTime, isScriptObj, deltaTime )
 {
-	distClose = self.pers[ "bots" ][ "skill" ][ "dist_start" ];
+	distClose = self.bot_pers.skill.dist_start;
 	distClose *= self.bot.cur_weap_dist_multi;
 	distClose *= distClose;
 	
-	distMax = self.pers[ "bots" ][ "skill" ][ "dist_max" ];
+	distMax = self.bot_pers.skill.dist_max;
 	distMax *= self.bot.cur_weap_dist_multi;
 	distMax *= distMax;
 	
@@ -1286,7 +1353,7 @@ targetObjUpdateTraced( obj, daDist, ent, theTime, isScriptObj )
 	}
 	
 	obj.no_trace_time = 0;
-	obj.trace_time += int( 50 * timeMulti );
+	obj.trace_time += int( deltaTime * timeMulti );
 	obj.dist = daDist;
 	obj.last_seen_pos = ent.origin;
 	obj.trace_time_time = theTime;
@@ -1297,9 +1364,9 @@ targetObjUpdateTraced( obj, daDist, ent, theTime, isScriptObj )
 /*
 	Updates the target object to be not traced No LOS
 */
-targetObjUpdateNoTrace( obj )
+targetObjUpdateNoTrace( obj, deltaTime )
 {
-	obj.no_trace_time += 50;
+	obj.no_trace_time += deltaTime;
 	obj.trace_time = 0;
 	obj.didlook = false;
 }
@@ -1318,7 +1385,7 @@ start_bot_after_target( who )
 	self notify( "kill_after_target" );
 	self endon( "kill_after_target" );
 	
-	wait self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ];
+	wait self.bot_pers.skill.shoot_after_time;
 	
 	self.bot.after_target = undefined;
 }
@@ -1337,13 +1404,13 @@ clear_bot_after_target()
 */
 aim_loop()
 {
-	aimspeed = self.pers[ "bots" ][ "skill" ][ "aim_time" ];
+	aimspeed = self.bot_pers.skill.aim_time;
 	
 	eyePos = self geteye();
 	curweap = self getcurrentweapon();
 	angles = self getplayerangles();
 	adsAmount = self playerads();
-	adsAimSpeedFact = self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ];
+	adsAimSpeedFact = self.bot_pers.skill.ads_aimspeed_multi;
 	
 	// reduce aimspeed if ads'ing
 	if ( adsAmount > 0 )
@@ -1354,7 +1421,7 @@ aim_loop()
 	if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && !( self.bot.prio_objective && isdefined( self.bot.script_aimpos ) ) )
 	{
 		no_trace_time = self.bot.target.no_trace_time;
-		no_trace_look_time = self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ];
+		no_trace_look_time = self.bot_pers.skill.no_trace_look_time;
 		
 		if ( no_trace_time <= no_trace_look_time )
 		{
@@ -1380,8 +1447,8 @@ aim_loop()
 			
 			dist = self.bot.target.dist;
 			rand = self.bot.target.rand;
-			no_trace_ads_time = self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ];
-			reaction_time = self.pers[ "bots" ][ "skill" ][ "reaction_time" ];
+			no_trace_ads_time = self.bot_pers.skill.no_trace_ads_time;
+			reaction_time = self.bot_pers.skill.reaction_time;
 			nadeAimOffset = 0;
 			
 			bone = self.bot.target.bone;
@@ -1418,7 +1485,7 @@ aim_loop()
 						{
 							nade = self getValidGrenade();
 							
-							if ( isdefined( nade ) && rand <= self.pers[ "bots" ][ "behavior" ][ "nade" ] && bullettracepassed( eyePos, eyePos + ( 0, 0, 75 ), false, self ) && bullettracepassed( last_pos, last_pos + ( 0, 0, 100 ), false, target ) && dist > level.bots_mingrenadedistance && dist < level.bots_maxgrenadedistance && getdvarint( "bots_play_nade" ) )
+							if ( isdefined( nade ) && rand <= self.bot_pers.behavior.nade && bullettracepassed( eyePos, eyePos + ( 0, 0, 75 ), false, self ) && bullettracepassed( last_pos, last_pos + ( 0, 0, 100 ), false, target ) && dist > level.bots_mingrenadedistance && dist < level.bots_maxgrenadedistance && getdvarint( "bots_play_nade" ) )
 							{
 								time = 0.5;
 								
@@ -1445,7 +1512,7 @@ aim_loop()
 				{
 					if ( self canFire( curweap ) && self isInRange( dist, curweap ) && self canAds( dist, curweap ) )
 					{
-						if ( !self.bot.is_cur_sniper || !self.pers[ "bots" ][ "behavior" ][ "quickscope" ] )
+						if ( !self.bot.is_cur_sniper || !self.bot_pers.behavior.quickscope )
 						{
 							self thread pressADS();
 						}
@@ -1525,7 +1592,7 @@ aim_loop()
 					
 					if ( self.bot.is_cur_sniper )
 					{
-						if ( self.pers[ "bots" ][ "behavior" ][ "quickscope" ] && self.bot.last_fire_time != -1 && gettime() - self.bot.last_fire_time < 1000 )
+						if ( self.bot_pers.behavior.quickscope && self.bot.last_fire_time != -1 && gettime() - self.bot.last_fire_time < 1000 )
 						{
 							stopAdsOverride = true;
 						}
@@ -1599,7 +1666,7 @@ aim_loop()
 			
 			if ( self.bot.is_cur_sniper )
 			{
-				if ( self.pers[ "bots" ][ "behavior" ][ "quickscope" ] && self.bot.last_fire_time != -1 && gettime() - self.bot.last_fire_time < 1000 )
+				if ( self.bot_pers.behavior.quickscope && self.bot.last_fire_time != -1 && gettime() - self.bot.last_fire_time < 1000 )
 				{
 					stopAdsOverride = true;
 				}
@@ -1726,7 +1793,7 @@ walk_loop()
 				return;
 			}
 			
-			if ( self.bot.target.rand <= self.pers[ "bots" ][ "behavior" ][ "strafe" ] )
+			if ( self.bot.target.rand <= self.bot_pers.behavior.strafe )
 			{
 				self strafe( self.bot.target.entity );
 			}
@@ -2243,7 +2310,7 @@ doSemiTime()
 	self endon( "bot_semi_time" );
 	
 	self.bot.semi_time = true;
-	wait self.pers[ "bots" ][ "skill" ][ "semi_time" ];
+	wait self.bot_pers.skill.semi_time;
 	self.bot.semi_time = false;
 }
 
@@ -2491,4 +2558,45 @@ sprint()
 	self BotBuiltinBotAction( "+sprint" );
 	wait 0.05;
 	self BotBuiltinBotAction( "-sprint" );
+}
+
+/*
+	Save bot settings before intermission can disconnect clients or restart the map.
+*/
+saveBotPers()
+{
+	self.pers[ "bots" ] = [];
+	self.pers[ "bots" ][ "skill" ] = [];
+	self.pers[ "bots" ][ "behavior" ] = [];
+	
+	self.pers[ "bots" ][ "skill" ][ "base" ] = self.bot_pers.skill.base;
+	self.pers[ "bots" ][ "skill" ][ "aim_time" ] = self.bot_pers.skill.aim_time;
+	self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = self.bot_pers.skill.init_react_time;
+	self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = self.bot_pers.skill.reaction_time;
+	self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = self.bot_pers.skill.no_trace_ads_time;
+	self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = self.bot_pers.skill.no_trace_look_time;
+	self.pers[ "bots" ][ "skill" ][ "remember_time" ] = self.bot_pers.skill.remember_time;
+	self.pers[ "bots" ][ "skill" ][ "fov" ] = self.bot_pers.skill.fov;
+	self.pers[ "bots" ][ "skill" ][ "dist_max" ] = self.bot_pers.skill.dist_max;
+	self.pers[ "bots" ][ "skill" ][ "dist_start" ] = self.bot_pers.skill.dist_start;
+	self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = self.bot_pers.skill.spawn_time;
+	self.pers[ "bots" ][ "skill" ][ "help_dist" ] = self.bot_pers.skill.help_dist;
+	self.pers[ "bots" ][ "skill" ][ "semi_time" ] = self.bot_pers.skill.semi_time;
+	self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = self.bot_pers.skill.shoot_after_time;
+	self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = self.bot_pers.skill.aim_offset_time;
+	self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = self.bot_pers.skill.aim_offset_amount;
+	self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = self.bot_pers.skill.bone_update_interval;
+	self.pers[ "bots" ][ "skill" ][ "bones" ] = self.bot_pers.skill.bones;
+	self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = self.bot_pers.skill.ads_fov_multi;
+	self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = self.bot_pers.skill.ads_aimspeed_multi;
+	self.pers[ "bots" ][ "behavior" ][ "strafe" ] = self.bot_pers.behavior.strafe;
+	self.pers[ "bots" ][ "behavior" ][ "nade" ] = self.bot_pers.behavior.nade;
+	self.pers[ "bots" ][ "behavior" ][ "sprint" ] = self.bot_pers.behavior.sprint;
+	self.pers[ "bots" ][ "behavior" ][ "camp" ] = self.bot_pers.behavior.camp;
+	self.pers[ "bots" ][ "behavior" ][ "follow" ] = self.bot_pers.behavior.follow;
+	self.pers[ "bots" ][ "behavior" ][ "crouch" ] = self.bot_pers.behavior.crouch;
+	self.pers[ "bots" ][ "behavior" ][ "switch" ] = self.bot_pers.behavior.switch_weapon;
+	self.pers[ "bots" ][ "behavior" ][ "jump" ] = self.bot_pers.behavior.jump;
+	self.pers[ "bots" ][ "behavior" ][ "quickscope" ] = self.bot_pers.behavior.quickscope;
+	self.pers[ "bots" ][ "behavior" ][ "initswitch" ] = self.bot_pers.behavior.initswitch;
 }

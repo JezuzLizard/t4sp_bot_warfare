@@ -217,8 +217,8 @@ GoDoTreasureChest( eObj )
 	wait 1;
 	
 	// press use
-	self thread BotPressUse( 0.15 );
-	wait 0.25;
+	self thread BotPressUse( 0.55 );
+	wait 0.5;
 	
 	// ok we pressed use, wait for randomization to complete
 	self ClearScriptAimPos();
@@ -275,8 +275,8 @@ GoDoTreasureChest( eObj )
 	wait 1;
 	
 	// press use
-	self thread BotPressUse( 0.15 );
-	wait 0.1;
+	self thread BotPressUse( 0.55 );
+	wait 0.5;
 	
 	// complete!
 	eObj.sreason = "completed " + weap;

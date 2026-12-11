@@ -42,6 +42,15 @@ init()
 		setdvar( "bots_main_waitForHostTime", 10.0 ); // how long to wait to wait for the host player
 	}
 	
+	if ( getdvar( "bots_main_awareness_quality" ) == "" )
+	{
+		setdvar( "bots_main_awareness_quality", 0 );
+	}
+	
+	updateTargetUpdateInterval();
+	thread target_burst_limit();
+	thread watchAwarenessQuality();
+	
 	if ( getdvar( "bots_main_kickBotsAtEnd" ) == "" )
 	{
 		setdvar( "bots_main_kickBotsAtEnd", false ); // kicks the bots at game end
@@ -194,6 +203,16 @@ handleBots()
 	while ( !isdefined( level.intermission ) || !level.intermission )
 	{
 		wait 0.05;
+	}
+	
+	bots = getBotArray();
+	
+	for ( i = 0; i < bots.size; i++ )
+	{
+		if ( isdefined( bots[ i ].bot_pers ) )
+		{
+			bots[ i ] maps\bots\_bot_internal::saveBotPers();
+		}
 	}
 	
 	setdvar( "bots_manage_add", getBotArray().size );
@@ -375,7 +394,7 @@ connected()
 	level.bots[ level.bots.size ] = self;
 	self thread onDisconnect();
 	self thread watchBotDebugEvent();
-
+	
 	waittillframeend; // wait for waittills to process
 	level notify( "bot_connected", self );
 }
@@ -485,12 +504,12 @@ diffBots_loop()
 		{
 			player = level.players[ i ];
 			
-			if ( !isdefined( player.pers[ "team" ] ) )
+			if ( !isdefined( player.team ) )
 			{
 				continue;
 			}
 			
-			if ( !player is_bot() )
+			if ( !player is_bot() || !isdefined( player.bot_pers ) )
 			{
 				continue;
 			}
@@ -498,16 +517,16 @@ diffBots_loop()
 			if ( hard < var_hard )
 			{
 				hard++;
-				player.pers[ "bots" ][ "skill" ][ "base" ] = 7;
+				player.bot_pers.skill.base = 7;
 			}
 			else if ( med < var_med )
 			{
 				med++;
-				player.pers[ "bots" ][ "skill" ][ "base" ] = 4;
+				player.bot_pers.skill.base = 4;
 			}
 			else
 			{
-				player.pers[ "bots" ][ "skill" ][ "base" ] = 1;
+				player.bot_pers.skill.base = 1;
 			}
 		}
 	}
@@ -519,12 +538,12 @@ diffBots_loop()
 		{
 			player = level.players[ i ];
 			
-			if ( !player is_bot() )
+			if ( !player is_bot() || !isdefined( player.bot_pers ) )
 			{
 				continue;
 			}
 			
-			player.pers[ "bots" ][ "skill" ][ "base" ] = var_skill;
+			player.bot_pers.skill.base = var_skill;
 		}
 	}
 }
@@ -592,7 +611,7 @@ addBots_loop()
 			players++;
 		}
 	}
-
+	
 	if ( !randomint( 999 ) )
 	{
 		setdvar( "testclients_doreload", true );
@@ -607,12 +626,12 @@ addBots_loop()
 	{
 		amount += players;
 	}
-
+	
 	if ( players <= 0 && getdvarint( "bots_manage_fill_watchplayers" ) )
 	{
 		amount = fillAmount + bots;
 	}
-
+	
 	if ( amount < fillAmount )
 	{
 		setdvar( "bots_manage_add", fillAmount - amount );
@@ -671,6 +690,108 @@ onPlayerChat()
 			bot = level.bots[ i ];
 			
 			bot BotNotifyBotEvent( "chat", "chat", message, player, is_hidden );
+		}
+	}
+}
+
+/*
+	Target burst limit thread. This is used to limit the amount of target updates that can be sent to players in a short amount of time.
+*/
+target_burst_limit()
+{
+	level.bots_target_burst_count = 0;
+	
+	level.bots_target_burst_queue = spawnstruct();
+	level.bots_target_burst_queue.head = undefined;
+	level.bots_target_burst_queue.tail = undefined;
+	
+	for ( ;; )
+	{
+		wait level.bots_target_burst_update_interval;
+		
+		level.bots_target_burst_count = 0;
+		count = 0;
+		
+		while ( isdefined( level.bots_target_burst_queue.head ) )
+		{
+			old = level.bots_target_burst_queue.head;
+			level.bots_target_burst_queue.head = old.next;
+			
+			if ( !isdefined( level.bots_target_burst_queue.head ) )
+			{
+				level.bots_target_burst_queue.tail = undefined;
+			}
+			
+			if ( isdefined( old.player ) )
+			{
+				old.player notify( "target_burst_limit" );
+			}
+			
+			count++;
+			
+			if ( count >= level.bots_target_burst_limit )
+			{
+				break;
+			}
+		}
+	}
+}
+
+/*
+	Updates the target update interval based on the awareness quality.
+*/
+updateTargetUpdateInterval()
+{
+	quality = getdvarint( "bots_main_awareness_quality" );
+	
+	if ( quality == 0 )
+	{
+		level.bots_target_update_interval = 0.05;
+		level.bots_target_burst_limit = 18;
+		level.bots_target_burst_update_interval = 0.05;
+	}
+	else if ( quality == 1 )
+	{
+		level.bots_target_update_interval = 0.1;
+		level.bots_target_burst_limit = 12;
+		level.bots_target_burst_update_interval = 0.05;
+	}
+	else if ( quality == 2 )
+	{
+		level.bots_target_update_interval = 0.2;
+		level.bots_target_burst_limit = 6;
+		level.bots_target_burst_update_interval = 0.05;
+	}
+	else if ( quality == 3 )
+	{
+		level.bots_target_update_interval = 0.4;
+		level.bots_target_burst_limit = 3;
+		level.bots_target_burst_update_interval = 0.05;
+	}
+	else
+	{
+		level.bots_target_update_interval = 0.8;
+		level.bots_target_burst_limit = 1;
+		level.bots_target_burst_update_interval = 0.1;
+	}
+}
+
+/*
+	Allow console changes to awareness quality during a co-op session.
+*/
+watchAwarenessQuality()
+{
+	quality = getdvarint( "bots_main_awareness_quality" );
+	
+	for ( ;; )
+	{
+		wait 1;
+		current = getdvarint( "bots_main_awareness_quality" );
+		
+		if ( current != quality )
+		{
+			quality = current;
+			updateTargetUpdateInterval();
 		}
 	}
 }

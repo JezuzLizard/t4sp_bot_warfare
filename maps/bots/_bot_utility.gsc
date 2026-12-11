@@ -267,7 +267,8 @@ BotBuiltinIsHost()
 */
 is_host()
 {
-	return ( isdefined( self.pers[ "bot_host" ] ) && self.pers[ "bot_host" ] );
+	reduce_a_copy = self.pers[ "bot_host" ]; // t4 and all of iw copies arrays off of ent fields, even into temporaries
+	return ( isdefined( reduce_a_copy ) && reduce_a_copy );
 }
 
 /*
@@ -1266,12 +1267,12 @@ getBotToKick()
 			continue;
 		}
 		
-		if ( !isdefined( bot.pers ) || !isdefined( bot.pers[ "bots" ] ) || !isdefined( bot.pers[ "bots" ][ "skill" ] ) || !isdefined( bot.pers[ "bots" ][ "skill" ][ "base" ] ) )
+		if ( !isdefined( bot.bot_pers ) || !isdefined( bot.bot_pers.skill ) || !isdefined( bot.bot_pers.skill.base ) )
 		{
 			continue;
 		}
 		
-		if ( isdefined( tokick ) && bot.pers[ "bots" ][ "skill" ][ "base" ] > tokick.pers[ "bots" ][ "skill" ][ "base" ] )
+		if ( isdefined( tokick ) && bot.bot_pers.skill.base > tokick.bot_pers.skill.base )
 		{
 			continue;
 		}
